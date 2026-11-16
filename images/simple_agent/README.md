@@ -333,7 +333,11 @@ At startup an invalid configuration is fatal: the process exits with a clear err
 ## Observability
 
 - **Logs** go to stderr, one line per record when not attached to a terminal (so Loki, Elasticsearch, and Cloud Logging can parse them), and with Rich formatting in a terminal.
-- **Traces** are exported over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) is set. They cover every agent run, model request, and tool call (OpenTelemetry GenAI conventions), plus inbound HTTP requests and outbound HTTP calls. Trace context propagates to delegated A2A agents, so an orchestrator and its workers appear in one trace. Use the standard `OTEL_*` variables (`OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_HEADERS`, ...) to configure the exporter.
+- **Traces** are exported over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) is set. They cover every agent run, model request, and tool call (OpenTelemetry GenAI conventions, including prompt, completion, and tool content), plus inbound HTTP requests and outbound HTTP calls. Trace context propagates on every outbound call — the model endpoint, MCP servers, the workload-identity token exchange, and delegated A2A agents — so a gateway, an orchestrator, and its workers appear in one trace. Use the standard `OTEL_*` variables (`OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_HEADERS`, ...) to configure the exporter.
+- **Metrics** are exported over OTLP/HTTP under the same switch: Pydantic AI's `gen_ai.client.*` token and timing histograms, and `agent.security.prompt_injection.blocked`, which counts caller-supplied `system`/`developer` messages the agent dropped. Set `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta` for backends that require delta histograms.
+- **Log correlation**: a record logged inside a span carries `trace_id=… span_id=…` after the logger name, so a log collector can join logs to traces. Logs are not exported over OTLP.
+
+The MCP tool servers use the same switch and variables (`agentic.telemetry.setup_telemetry`); FastMCP's own server spans then export, continuing the calling agent's trace.
 
 ## Kubernetes deployment
 

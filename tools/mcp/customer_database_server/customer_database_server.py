@@ -20,6 +20,7 @@ from mcp_types import CallToolRequestParams
 from pydantic import BaseModel, Field
 
 import agentic.logging
+import agentic.telemetry
 
 logger = logging.getLogger("customer_database_server")
 
@@ -279,7 +280,8 @@ def main(
     transport: Annotated[Literal["stdio", "http"], typer.Argument()] = "stdio",
 ) -> None:
     """Model Context Protocol (MCP) Customer Database Server."""
-    agentic.logging.fancy()
+    agentic.logging.auto()
+    agentic.telemetry.setup_telemetry("customer-database-mcp-server")
     logger.info("Starting %s MCP Customer Database Server", transport)
 
     match transport:

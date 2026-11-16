@@ -14,12 +14,15 @@ from pathlib import Path
 
 SCRIPT = textwrap.dedent(
     """
-    import asyncio, sys
+    import asyncio, sys, threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
     from pathlib import Path
 
     import httpx
+    import httpx2
     import yaml
-    from opentelemetry import trace
+    from opentelemetry import metrics, trace
+    from opentelemetry.sdk.metrics import MeterProvider
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
@@ -44,9 +47,32 @@ SCRIPT = textwrap.dedent(
                     json={"model": "t", "messages": [{"role": "user", "content": "hi"}]},
                 )
                 assert r.status_code == 200, r.text
+            # Model, MCP and token-exchange calls use httpx2: it must carry the
+            # trace context, or the gateway starts a new trace.
+            seen = {}
+
+            class Handler(BaseHTTPRequestHandler):
+                def do_GET(self):
+                    seen.update({k.lower(): v for k, v in self.headers.items()})
+                    self.send_response(200)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+
+                def log_message(self, *args):
+                    pass
+
+            server = HTTPServer(("127.0.0.1", 0), Handler)
+            threading.Thread(target=server.handle_request, daemon=True).start()
+            with trace.get_tracer("test").start_as_current_span("outbound"):
+                async with httpx2.AsyncClient() as c2:
+                    await c2.get(f"http://127.0.0.1:{server.server_port}/v1/models")
+            server.server_close()
+            assert "traceparent" in seen, seen
+
         names = {span.name for span in exporter.get_finished_spans()}
         assert any("chat" in n or "agent" in n for n in names), names
         assert any("POST /v1/chat/completions" in n for n in names), names
+        assert isinstance(metrics.get_meter_provider(), MeterProvider)
         print("ok", len(names))
 
     asyncio.run(main())

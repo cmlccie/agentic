@@ -13,6 +13,7 @@ import typer
 from aiops.server import mcp
 
 import agentic.logging
+import agentic.telemetry
 
 logger = logging.getLogger("aiops_server")
 
@@ -24,7 +25,8 @@ def main(
     transport: Annotated[Literal["stdio", "http"], typer.Argument()] = "stdio",
 ) -> None:
     """Model Context Protocol (MCP) AIOps Server."""
-    agentic.logging.fancy()
+    agentic.logging.auto()
+    agentic.telemetry.setup_telemetry("aiops-mcp-server")
     logger.info("Starting %s MCP AIOps Server", transport)
 
     match transport:

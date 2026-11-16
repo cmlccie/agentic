@@ -12,6 +12,7 @@ from fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
 import agentic.logging
+import agentic.telemetry
 
 logger = logging.getLogger("meraki_server")
 
@@ -330,7 +331,8 @@ def main(
     transport: Annotated[Literal["stdio", "http"], typer.Argument()] = "stdio",
 ) -> None:
     """Model Context Protocol (MCP) Meraki Server."""
-    agentic.logging.fancy()
+    agentic.logging.auto()
+    agentic.telemetry.setup_telemetry("meraki-mcp-server")
 
     # Fail fast at startup rather than on the first tool call.
     for name in ("MERAKI_API_KEY", "MERAKI_NETWORK_ID"):

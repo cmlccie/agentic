@@ -42,6 +42,7 @@ from typing import Any, NamedTuple
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from opentelemetry import metrics, trace
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic_ai.messages import (
     BinaryContent,
@@ -72,6 +73,12 @@ from .streaming import (
 )
 
 log = logging.getLogger(__name__)
+
+_blocked_injections = metrics.get_meter(__name__).create_counter(
+    "agent.security.prompt_injection.blocked",
+    unit="{message}",
+    description="Caller-supplied system/developer messages dropped by the agent.",
+)
 
 #: Reasoning that chat UIs send back inside assistant messages: ``<think>`` blocks
 #: and Open WebUI's ``<details type="reasoning">`` blocks.
@@ -367,7 +374,13 @@ def log_dropped_instructions(
     full. The content is JSON-encoded so embedded newlines can't forge extra
     log records.
     """
+    span = trace.get_current_span()
     for item in dropped:
+        _blocked_injections.add(1, {"gen_ai.message.role": item.role})
+        span.add_event(
+            "agent.security.prompt_injection.blocked",
+            {"gen_ai.message.role": item.role, "message.index": item.index},
+        )
         log.warning(
             "SECURITY: prompt injection attempt blocked: dropped caller-supplied "
             "'%s' message (messages[%d]) from client=%s user_agent=%s "
@@ -659,6 +672,10 @@ def build_openai_router(
         if chat.n != 1:
             return OpenAIError("only n=1 is supported", param="n").response()
         chat.conversation_id = chat.conversation_id or conversation_id_from(request)
+        if chat.conversation_id:
+            trace.get_current_span().set_attribute(
+                "gen_ai.conversation.id", chat.conversation_id
+            )
 
         snapshot = current()
         try:  # converted (and validated) before committing to a stream

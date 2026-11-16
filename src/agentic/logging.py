@@ -7,6 +7,7 @@ import sys
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
+from opentelemetry import trace
 from rich.console import Console
 from rich.logging import RichHandler
 
@@ -53,17 +54,34 @@ def fancy(level: int | str = logging.INFO) -> None:
 # --------------------------------------------------------------------------------------
 
 
+class _TraceContext(logging.Filter):
+    """Set ``record.trace`` to the active OpenTelemetry trace and span ids, if any."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        context = trace.get_current_span().get_span_context()
+        record.trace = (
+            f" trace_id={context.trace_id:032x} span_id={context.span_id:016x}"
+            if context.is_valid
+            else ""
+        )
+        return True
+
+
 def plain(level: int | str = logging.INFO) -> None:
     """Replace all root logging handlers with one-line-per-record stderr logging.
 
     Suited to containers: no ANSI colors or line wrapping, so log collectors
-    (Loki, Elasticsearch, Cloud Logging) can parse each record.
+    (Loki, Elasticsearch, Cloud Logging) can parse each record. A record logged
+    inside an OpenTelemetry span carries ``trace_id=… span_id=…`` after the
+    logger name, so logs can be joined to traces.
     """
+    handler = logging.StreamHandler(sys.stderr)
+    handler.addFilter(_TraceContext())
     logging.basicConfig(
         level=level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        format="%(asctime)s %(levelname)s %(name)s%(trace)s: %(message)s",
         datefmt="%Y-%m-%dT%H:%M:%S%z",
-        handlers=[logging.StreamHandler(sys.stderr)],
+        handlers=[handler],
         force=True,
     )
 

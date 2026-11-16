@@ -47,6 +47,7 @@ make tools-mcp-weather-server
 ```text
 src/agentic/agent/     Config-driven agent runtime (Pydantic AI): OpenAI API, A2A server, A2A client
 src/agentic/logging.py Logging setup and the log_call decorator
+src/agentic/telemetry.py  Optional OpenTelemetry traces and metrics (OTLP/HTTP), shared by agents and tool servers
 images/simple_agent/   Agent image + default config (tools via MCP)
 images/orchestrator_agent/  Same runtime, default config for delegating to A2A agents
 images/python/         Base container image definition (installs the agentic package)
