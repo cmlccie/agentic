@@ -692,3 +692,31 @@ async def test_non_streaming_disconnect_cancels_the_run(tmp_path: Path) -> None:
                 break
             await asyncio.sleep(0.05)
     assert SLOW_STATE == {"started": 1, "cancelled": 1, "finished": 0}
+
+
+def test_end_user_headers_reach_model_calls_and_cannot_come_from_the_body() -> None:
+    from starlette.requests import Request
+
+    from agentic.agent.openai_api import ChatCompletionRequest, end_user_headers_from
+
+    body = {
+        "messages": [{"role": "user", "content": "hi"}],
+        "_end_user_headers": {"authorization": "Bearer stolen"},
+        "extra_headers": {"authorization": "Bearer stolen"},
+    }
+    chat = ChatCompletionRequest.model_validate(body)
+    assert chat.model_settings() is None
+
+    request = Request(
+        {
+            "type": "http",
+            "headers": [
+                (b"x-openwebui-user-email", b"ada@example.com"),
+                (b"authorization", b"Bearer caller"),
+            ],
+        }
+    )
+    chat._end_user_headers = end_user_headers_from(request)
+    assert chat.model_settings() == {
+        "extra_headers": {"x-openwebui-user-email": "ada@example.com"}
+    }

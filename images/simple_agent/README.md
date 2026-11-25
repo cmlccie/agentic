@@ -337,6 +337,8 @@ At startup an invalid configuration is fatal: the process exits with a clear err
 - **Metrics** are exported over OTLP/HTTP under the same switch: Pydantic AI's `gen_ai.client.*` token and timing histograms, and `agent.security.prompt_injection.blocked`, which counts caller-supplied `system`/`developer` messages the agent dropped. Set `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta` for backends that require delta histograms.
 - **Log correlation**: a record logged inside a span carries `trace_id=… span_id=…` after the logger name, so a log collector can join logs to traces. Logs are not exported over OTLP.
 
+- **End-user attribution**: `X-OpenWebUI-User-*` headers on a chat request are repeated on the agent's own model calls for that run, so a gateway can attribute the agent's usage to the person chatting. They identify the user; they do not authenticate anything. They are sent to whatever endpoint the agent's model uses, so do not point an agent that receives them at a provider that should not see user emails. The email is also recorded on the request span as `user.email`.
+
 The MCP tool servers use the same switch and variables (`agentic.telemetry.setup_telemetry`); FastMCP's own server spans then export, continuing the calling agent's trace.
 
 ## Kubernetes deployment

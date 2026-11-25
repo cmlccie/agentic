@@ -43,7 +43,7 @@ from typing import Any, NamedTuple
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from opentelemetry import metrics, trace
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError
 from pydantic_ai.messages import (
     BinaryContent,
     ImageUrl,
@@ -166,9 +166,14 @@ class ChatCompletionRequest(BaseModel):
     frequency_penalty: float | None = None
     conversation_id: str | None = Field(default=None, max_length=256)
 
+    # Set by the route from the request's headers (see `end_user_headers_from`). Private, so a
+    # caller cannot supply headers for the agent's model calls in the request body.
+    _end_user_headers: dict[str, str] = PrivateAttr(default_factory=dict)
+
     def model_settings(self) -> ModelSettings | None:
         """Sampling parameters to apply on top of the agent's own settings."""
         settings: dict[str, Any] = {
+            "extra_headers": self._end_user_headers or None,
             "temperature": self.temperature,
             "top_p": self.top_p,
             "max_tokens": self.max_completion_tokens or self.max_tokens,
@@ -615,6 +620,21 @@ def conversation_id_from(request: Request) -> str | None:
     return None
 
 
+#: Headers naming the person a chat is for, as Open WebUI forwards them. The agent repeats
+#: them on its own model calls, so a gateway can attribute the agent's usage to that person
+#: rather than to the agent alone. They identify; they do not authenticate.
+END_USER_HEADER_PREFIX = "x-openwebui-user-"
+
+
+def end_user_headers_from(request: Request) -> dict[str, str]:
+    """The caller's end-user headers (see `END_USER_HEADER_PREFIX`), if any."""
+    return {
+        name: value[:256]
+        for name, value in request.headers.items()
+        if name.startswith(END_USER_HEADER_PREFIX)
+    }
+
+
 def build_openai_router(
     current: Callable[[], Snapshot], deps: AgentDeps | None = None
 ) -> APIRouter:
@@ -672,10 +692,12 @@ def build_openai_router(
         if chat.n != 1:
             return OpenAIError("only n=1 is supported", param="n").response()
         chat.conversation_id = chat.conversation_id or conversation_id_from(request)
+        chat._end_user_headers = end_user_headers_from(request)
+        span = trace.get_current_span()
         if chat.conversation_id:
-            trace.get_current_span().set_attribute(
-                "gen_ai.conversation.id", chat.conversation_id
-            )
+            span.set_attribute("gen_ai.conversation.id", chat.conversation_id)
+        if email := chat._end_user_headers.get(f"{END_USER_HEADER_PREFIX}email"):
+            span.set_attribute("user.email", email)
 
         snapshot = current()
         try:  # converted (and validated) before committing to a stream
