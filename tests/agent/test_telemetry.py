@@ -98,3 +98,67 @@ def test_tracing_setup_and_a_traced_request(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.startswith("ok")
+
+
+AO_SCRIPT = textwrap.dedent(
+    """
+    import sys
+
+    from fastapi import FastAPI
+    from opentelemetry import trace
+
+    if sys.argv[1] == "agent":
+        from agentic.agent.telemetry import setup_telemetry
+
+        assert setup_telemetry(FastAPI(), "svc")
+    else:
+        from agentic.telemetry import setup_telemetry
+
+        assert setup_telemetry("svc")
+    provider = trace.get_tracer_provider()
+    (processor,) = provider._active_span_processor._span_processors
+    print(type(processor).__name__)
+    if type(processor).__name__ == "SplunkAOSpanProcessor":
+        exporter = processor.exporter
+        print(exporter.project, exporter.agentstream)
+        print(dict(provider.resource.attributes)["service.name"])
+    """
+)
+
+AO_ENV = {
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:9",  # never reached
+    "SPLUNK_AO_REALM": "us1",
+    "SPLUNK_AO_O11Y_TOKEN": "not-a-token",
+    "SPLUNK_AO_PROJECT": "my-project",
+    "SPLUNK_AO_AGENT_STREAM": "my-stream",
+}
+
+
+def _run_ao_script(tmp_path: Path, env: dict[str, str], role: str = "agent") -> str:
+    base = {k: v for k, v in os.environ.items() if not k.startswith("SPLUNK_AO_")}
+    result = subprocess.run(
+        [sys.executable, "-c", AO_SCRIPT, role],
+        # The SDK creates ~/.splunk when it is first configured.
+        env={**base, **env, "HOME": str(tmp_path), "OTEL_BSP_EXPORT_TIMEOUT": "100"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    return result.stdout
+
+
+def test_agent_observability_replaces_the_otlp_trace_exporter(tmp_path: Path) -> None:
+    lines = _run_ao_script(tmp_path, AO_ENV).splitlines()
+    assert lines == ["SplunkAOSpanProcessor", "my-project my-stream", "svc"]
+
+
+def test_misconfigured_agent_observability_falls_back_to_otlp(tmp_path: Path) -> None:
+    env = {k: v for k, v in AO_ENV.items() if k != "SPLUNK_AO_O11Y_TOKEN"}
+    assert _run_ao_script(tmp_path, env).splitlines() == ["BatchSpanProcessor"]
+
+
+def test_tool_servers_ignore_agent_observability(tmp_path: Path) -> None:
+    lines = _run_ao_script(tmp_path, AO_ENV, role="tool").splitlines()
+    assert lines == ["BatchSpanProcessor"]

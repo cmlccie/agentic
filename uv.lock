@@ -63,6 +63,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
     { name = "spiffe" },
+    { name = "splunk-ao" },
     { name = "typer" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "watchfiles" },
@@ -95,6 +96,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "spiffe", specifier = ">=0.4.0" },
+    { name = "splunk-ao", specifier = ">=0.8.1" },
     { name = "typer", specifier = ">=0.27.2" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
     { name = "watchfiles", specifier = ">=1.3.0" },
@@ -268,6 +270,15 @@ wheels = [
 ]
 
 [[package]]
+name = "backoff"
+version = "2.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/d7/5bbeb12c44d7c4f2fb5b56abce497eb5ed9f34d85701de869acedd602619/backoff-2.2.1.tar.gz", hash = "sha256:03f829f5bb1923180821643f8753b0502c3b682293992485b0eef2807afa5cba", size = 17001, upload-time = "2022-10-05T19:19:32.061Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/73/b6e24bd22e6720ca8ee9a85a0c4a2971af8497d8f3193fa05390cbd46e09/backoff-2.2.1-py3-none-any.whl", hash = "sha256:63579f9a0628e06278f7e47b7d7d5b6ce20dc65c5e96a6f3ca99a6adca0396e8", size = 15148, upload-time = "2022-10-05T19:19:30.546Z" },
+]
+
+[[package]]
 name = "beartype"
 version = "0.22.9"
 source = { registry = "https://pypi.org/simple" }
@@ -312,11 +323,11 @@ wheels = [
 
 [[package]]
 name = "certifi"
-version = "2026.7.22"
+version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a3/c2/24167ea9858356b47a87a50d39908bfdb72ceeefe0041586e704e5376b3a/certifi-2026.7.22.tar.gz", hash = "sha256:741e2c3b351ddf169a738da9f2c048608ff7f2c5cc02f1ebc6b118bb090d5d55", size = 138112, upload-time = "2026-07-22T03:35:12.644Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz", hash = "sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e", size = 128901, upload-time = "2026-11-20T23:37:49.522Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0b/a7/71ac2cff56fec219ed242bb11b8efb69fcc4bec75db06fb7bfe35de520e6/certifi-2026.7.22-py3-none-any.whl", hash = "sha256:62f22742b58a1a33014a2b6b706588a8d7e2a88ae7bd1a6ebe8c992928483775", size = 136983, upload-time = "2026-07-22T03:35:11.276Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl", hash = "sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f", size = 127913, upload-time = "2026-11-20T23:37:48.117Z" },
 ]
 
 [[package]]
@@ -721,11 +732,11 @@ server = [
 
 [[package]]
 name = "filelock"
-version = "4.0.3"
+version = "4.3.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/4f/b8/9ba8f569df649beb7058db5eb392a5f779bdbc3b82cf3942f0be439fb99e/filelock-4.0.3.tar.gz", hash = "sha256:87296d60478e14204fd9406e79831400fef76693bae2895deec236c98e87a8aa", size = 244309, upload-time = "2026-09-23T23:40:22.569Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b2/de/99f4266dc2b97503fe35af46d4bf54ea4d434bc322992103145c9de7da95/filelock-4.3.2.tar.gz", hash = "sha256:4f0a21c70447782453c06bb20a9863ee385ead1abaef22049af79289496851b3", size = 744182, upload-time = "2026-11-27T22:58:32.45Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7a/6d/db8b86e168fef0cf904737e275bccb683558088ef971e92d3b41ce980699/filelock-4.0.3-py3-none-any.whl", hash = "sha256:30cd166e2aee2c7534ce2c33c6367c4cd051b8368e20e2c4eb0c34f699bacfab", size = 108444, upload-time = "2026-09-23T23:40:20.819Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/4f/6429bb372197194e65bb33885cd112c7008c2b9cf7496285874aa274e506/filelock-4.3.2-py3-none-any.whl", hash = "sha256:02a8801bc6b2a80921bf3d7895c63084d53bae2a3c86783adce5ae2b89a1825b", size = 244905, upload-time = "2026-11-27T22:58:31.01Z" },
 ]
 
 [[package]]
@@ -735,6 +746,23 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/77/cd/9be253869fc42e764de7f3dedd6969af7d44ff9c3375214a3442a6f3fc08/fsspec-2026.9.0.tar.gz", hash = "sha256:0f08147951c8cb31d844c3547d631053b127863b60be04cf06e121333ee0e2fe", size = 333545, upload-time = "2026-09-18T17:50:42.825Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl", hash = "sha256:8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f", size = 221738, upload-time = "2026-09-18T17:50:41.341Z" },
+]
+
+[[package]]
+name = "galileo-core"
+version = "4.6.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pydantic-partial" },
+    { name = "pydantic-settings" },
+    { name = "pyjwt" },
+    { name = "typing-extensions" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2f/9f/9d9db8f8120e8861e46d86da16766731e8e444655d3c859430e546a38207/galileo_core-4.6.1-py3-none-any.whl", hash = "sha256:5e1af3d9bd96cca570126b6dcd523377c47da56d20bc2dda67f9edd633871d20", size = 103216, upload-time = "2026-11-02T16:07:38.5Z" },
 ]
 
 [[package]]
@@ -1996,6 +2024,18 @@ wheels = [
 ]
 
 [[package]]
+name = "pydantic-partial"
+version = "0.11.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/65/28/92f47cdece522436ca4d55a77f3b8f7f41795a270bb1698833c77d8709c2/pydantic_partial-0.11.1.tar.gz", hash = "sha256:172874d96144eb947f7b11f3669888560bf11ee353f45edf129554bca634862a", size = 6027, upload-time = "2026-06-26T18:54:53.699Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9d/02/f9c7b99aca4e3e1d836f92b2fe31399f404e16a29ace420f13dd973099a3/pydantic_partial-0.11.1-py3-none-any.whl", hash = "sha256:8b3ddfbb68430b8a98829efb2f5146691df09a05de609c4fcf3e8e20971462bd", size = 7464, upload-time = "2026-06-26T18:54:52.787Z" },
+]
+
+[[package]]
 name = "pydantic-settings"
 version = "2.15.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2464,6 +2504,36 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0c/eb/05f82d87b9f7f0b714c887768c4941595fd35cfcbb0a6ea5e0adceee011c/spiffe-0.4.0.tar.gz", hash = "sha256:47372f000c489e4f7d2b810fd33ee1ff1e574d327116996c11e93fa47831f2bd", size = 44687, upload-time = "2026-10-29T16:32:48.914Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c6/69/98212b7564db9ad87acee5eb882ff0f5abddcb95739f9606834696f9eae3/spiffe-0.4.0-py3-none-any.whl", hash = "sha256:7eb153709314e0bff86975cb4f20b1da8d949360e1d630eeda1ac20d0524117c", size = 61791, upload-time = "2026-10-29T16:32:47.921Z" },
+]
+
+[[package]]
+name = "splunk-ao"
+version = "0.8.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "attrs" },
+    { name = "backoff" },
+    { name = "certifi" },
+    { name = "filelock" },
+    { name = "galileo-core" },
+    { name = "httpx" },
+    { name = "idna" },
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
+    { name = "pydantic" },
+    { name = "pyjwt" },
+    { name = "python-dateutil" },
+    { name = "python-dotenv" },
+    { name = "requests" },
+    { name = "tqdm" },
+    { name = "typing-extensions" },
+    { name = "wrapt" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/41/94/e239245246ee51795e6249c9fe0facc772748bac17cf766491022b29c0bb/splunk_ao-0.8.1.tar.gz", hash = "sha256:b4580156f397c605cba6a338beff8343f74933ddf3b81104b80faa774ab9b718", size = 908107, upload-time = "2026-11-24T20:01:23.462Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f6/ad/eef7d70d974a0145748e723bcd2a09bc20c3b898b24c7b65f3e5faffbc57/splunk_ao-0.8.1-py3-none-any.whl", hash = "sha256:a509ebef5635b8869dc946115177a605478bebd066c2fddf9b9bb01387820115", size = 2094237, upload-time = "2026-11-24T20:01:21.818Z" },
 ]
 
 [[package]]

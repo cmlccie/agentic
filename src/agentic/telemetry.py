@@ -25,6 +25,12 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from opentelemetry.sdk.trace import TracerProvider
 
 log = logging.getLogger(__name__)
 
@@ -36,12 +42,18 @@ def telemetry_enabled() -> bool:
     return any(os.environ.get(name) for name in _ENDPOINT_VARS)
 
 
-def setup_telemetry(service_name: str) -> bool:
+def setup_telemetry(
+    service_name: str,
+    add_trace_export: Callable[[TracerProvider], bool] | None = None,
+) -> bool:
     """Configure tracing, metrics and HTTP client instrumentation for this process.
 
     Args:
         service_name: The ``service.name`` to report unless ``OTEL_SERVICE_NAME``
             overrides it.
+        add_trace_export: Optionally attaches the caller's own trace export to
+            the tracer provider and returns True, replacing the OTLP exporter.
+            Returning False keeps the OTLP exporter.
 
     Returns:
         True if telemetry was enabled.
@@ -68,7 +80,8 @@ def setup_telemetry(service_name: str) -> bool:
         {SERVICE_NAME: os.environ.get("OTEL_SERVICE_NAME", service_name)}
     )
     tracer_provider = TracerProvider(resource=resource)
-    tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    if add_trace_export is None or not add_trace_export(tracer_provider):
+        tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(tracer_provider)
 
     metrics.set_meter_provider(

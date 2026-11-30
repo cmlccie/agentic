@@ -7,18 +7,71 @@ Adds what only the agent runtime has:
 - every inbound HTTP request (FastAPI), so a caller's trace context continues
   into the agent run
 
+- Splunk Agent Observability: when ``SPLUNK_AO_REALM`` is also set, traces are
+  exported by the ``splunk_ao`` SDK's span processor instead of the plain OTLP
+  exporter. The SDK sends them straight to Splunk Observability Cloud with the
+  project and agent stream as request headers, which is what assigns a trace to
+  an Agent Observability project and agent stream — a collector hop does not
+  send those headers. It reads ``SPLUNK_AO_O11Y_TOKEN``, ``SPLUNK_AO_PROJECT``
+  and ``SPLUNK_AO_AGENT_STREAM``. Traces go to one destination, never both: the
+  collector forwards to the same ingest, so exporting to both would duplicate
+  every span. Metrics always go to the OTLP endpoint.
+
+  This is agent-only. Agent Observability reads tool calls from the agent's own
+  ``execute_tool`` spans, so the MCP tool servers always export to the OTLP
+  endpoint, for APM.
+
 Outbound calls — model endpoints, MCP servers, the workload-identity token
 exchange, delegated A2A agents — are covered by the shared setup.
 """
 
 from __future__ import annotations
 
+import logging
+import os
+from typing import TYPE_CHECKING
+
 from fastapi import FastAPI
 
 from agentic.telemetry import setup_telemetry as setup_process_telemetry
 from agentic.telemetry import telemetry_enabled
 
+if TYPE_CHECKING:
+    from opentelemetry.sdk.trace import TracerProvider
+
+log = logging.getLogger(__name__)
+
 __all__ = ["setup_telemetry", "telemetry_enabled"]
+
+
+def _add_agent_observability(tracer_provider: TracerProvider) -> bool:
+    """Export traces through the Splunk Agent Observability SDK, if configured.
+
+    Returns:
+        True if the SDK's span processor was added. False if Agent Observability
+        is not configured, or its configuration is invalid — the caller then
+        falls back to the plain OTLP exporter rather than failing startup.
+    """
+    if not os.environ.get("SPLUNK_AO_REALM"):
+        return False
+
+    try:
+        from splunk_ao import otel
+
+        processor = otel.add_splunk_ao_span_processor(tracer_provider)
+    except Exception:
+        log.exception(
+            "Splunk Agent Observability is misconfigured; "
+            "exporting traces to the OTLP endpoint instead"
+        )
+        return False
+
+    log.info(
+        "Splunk Agent Observability traces enabled (project=%s, agent stream=%s)",
+        processor.exporter.project,
+        processor.exporter.agentstream,
+    )
+    return True
 
 
 def setup_telemetry(app: FastAPI, service_name: str) -> bool:
@@ -27,7 +80,7 @@ def setup_telemetry(app: FastAPI, service_name: str) -> bool:
     Returns:
         True if telemetry was enabled.
     """
-    if not setup_process_telemetry(service_name):
+    if not setup_process_telemetry(service_name, _add_agent_observability):
         return False
 
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
