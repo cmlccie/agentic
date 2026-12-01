@@ -122,6 +122,19 @@ AO_SCRIPT = textwrap.dedent(
         exporter = processor.exporter
         print(exporter.project, exporter.agentstream)
         print(dict(provider.resource.attributes)["service.name"])
+
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+        from opentelemetry.sdk.trace.export import SpanExportResult
+
+        requests = []
+        OTLPSpanExporter.export = lambda self, spans: (
+            requests.append(len(spans)),
+            SpanExportResult.SUCCESS,
+        )[1]
+        for _ in range(25):
+            trace.get_tracer("test").start_span("span").end()
+        provider.force_flush()
+        print(sum(requests), max(requests))
     """
 )
 
@@ -151,7 +164,9 @@ def _run_ao_script(tmp_path: Path, env: dict[str, str], role: str = "agent") -> 
 
 def test_agent_observability_replaces_the_otlp_trace_exporter(tmp_path: Path) -> None:
     lines = _run_ao_script(tmp_path, AO_ENV).splitlines()
-    assert lines == ["SplunkAOSpanProcessor", "my-project my-stream", "svc"]
+    # The last line is spans exported and the largest request: Agent Observability
+    # keeps message content for only the first ten spans of a request.
+    assert lines == ["SplunkAOSpanProcessor", "my-project my-stream", "svc", "25 10"]
 
 
 def test_misconfigured_agent_observability_falls_back_to_otlp(tmp_path: Path) -> None:
